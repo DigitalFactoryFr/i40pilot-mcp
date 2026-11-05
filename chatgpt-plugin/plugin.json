@@ -1,0 +1,99 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "i40pilot",
+  "version": "1.0.0",
+  "description": "Plan, analyse and document manufacturing work in your i40Pilot workspace: Gantt plannings, BI dashboards, spreadsheets, calendar, 3D drawings and documents.",
+  "author": {
+    "name": "i40Pilot",
+    "email": "contact@i40pilot.app",
+    "url": "https://i40pilot.app"
+  },
+  "homepage": "https://i40pilot.app",
+  "repository": "https://github.com/DigitalFactoryFr/i40pilot-mcp",
+  "keywords": ["manufacturing", "oee", "gantt", "planning", "dashboards", "bi", "spreadsheets", "cad"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Pilot",
+        "shortDescription": "Industrial planning & BI",
+        "longDescription": "Pilot connects ChatGPT to your i40Pilot workspace, an industrial business-intelligence platform used by manufacturing teams to plan projects, follow production performance (OEE, downtime, output) and keep engineering documents in one place.\n\nWhat you can do:\n- Gantt planning: list your plannings, read a planning's tasks, dependencies and resources, create a new plan, add tasks, apply schedule changes, and compute the critical path and project dates.\n- Dashboards (BI): list your datasets, create a dashboard, add and configure widgets such as KPIs, bar, line and pie charts, and read an existing dashboard back.\n- Spreadsheets: list your workbooks, read sheets and their columns, append rows and update rows that match a condition.\n- Calendar: list events in a date range and create or update events.\n- 3D drawing (DrawBoard): read the drawing language reference, generate or modify a 3D part from a description, and inspect or render it.\n- Forms, documents and Drive: search across all your i40Pilot resources by keyword and open the one you need.\n\nWho it is for: production managers, industrial engineers, maintenance and methods teams, and integrators who already use i40Pilot.\n\nHow it works and limitations:\n- You sign in with your existing i40Pilot account through OAuth. Pilot only sees and changes the resources that account can access.\n- Tools that create or change data (plans, tasks, widgets, rows, events, drawings) act in your workspace; ask Pilot to confirm before larger changes.\n- Pilot does not delete whole plannings, dashboards or workbooks.\n- Some operations, such as 3D generation, use the credits already included in your i40Pilot account. Nothing is sold or purchased inside ChatGPT.\n- Results depend on the data present in your workspace; Pilot does not invent rows, tasks or measurements.",
+        "developerName": "i40Pilot",
+        "category": "Productivity",
+        "capabilities": [
+          "Gantt planning and critical path",
+          "BI dashboards",
+          "Spreadsheets",
+          "Calendar",
+          "3D drawing",
+          "Search documents and Drive"
+        ],
+        "websiteURL": "https://i40pilot.app",
+        "supportURL": "https://i40pilot.app",
+        "privacyPolicyURL": "https://i40pilot.app/privacy",
+        "termsOfServiceURL": "https://i40pilot.app/terms",
+        "defaultPrompt": [
+          "List my Gantt plannings and show the critical path of the line commissioning plan",
+          "Build a dashboard of machine downtime by machine from my downtime dataset",
+          "What is on my calendar this week?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read a planning and compute its critical path",
+              "prompt": "List my Gantt plannings and show the critical path of the line commissioning plan.",
+              "tools_triggered": "gantt_get_context, schedule_cpm",
+              "expected_behavior": "Lists the plannings of the test account, opens the 'Line commissioning' planning, and returns the ordered critical-path tasks with the project finish date. Task names and dates match the planning; none are invented."
+            },
+            {
+              "description": "Create a plan with dependent tasks",
+              "prompt": "Create a Gantt plan called 'Line 3 retrofit' starting next Monday with four tasks in sequence: design 5 days, procurement 10 days, installation 7 days, commissioning 3 days.",
+              "tools_triggered": "gantt_create_plan, gantt_append_task, gantt_apply_ops",
+              "expected_behavior": "Creates a new planning named 'Line 3 retrofit' with the four tasks, each depending on the previous one, and reports the computed finish date (25 working days after the start). The plan appears in the test account's Gantt list."
+            },
+            {
+              "description": "Build a BI dashboard from an existing dataset",
+              "prompt": "Build a dashboard of machine downtime by machine from my downtime dataset.",
+              "tools_triggered": "bi_list_datasets, bi_create_dashboard, bi_add_widget, bi_get_dashboard",
+              "expected_behavior": "Finds the 'Machine downtime' dataset, creates a dashboard with at least a bar chart of total downtime per machine and a total-downtime KPI, then reads the dashboard back and summarises its widgets. Values come from the dataset."
+            },
+            {
+              "description": "Update spreadsheet rows matching a condition",
+              "prompt": "In my machine downtime workbook, set the category to 'Minor stop' for every row where the duration is under 10 minutes.",
+              "tools_triggered": "spreadsheet_list_workbooks, spreadsheet_read_context, spreadsheet_update_rows",
+              "expected_behavior": "Locates the workbook, reads its columns, updates the Category column only on the rows whose Duration (min) is below 10, and reports how many rows changed. Other rows are untouched."
+            },
+            {
+              "description": "Generate a 3D part from a description",
+              "prompt": "Draw a 3D mounting bracket: an L-shaped steel plate 100 x 60 mm, 5 mm thick, with two 8 mm holes on each flange.",
+              "tools_triggered": "drawboard_get_dsl_docs, drawboard_run_program",
+              "expected_behavior": "Reads the drawing language reference, runs a program that produces the L-shaped bracket with four holes in a DrawBoard of the test account, and returns a link or preview of the drawing with its main dimensions."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Purchase request: Pilot sells nothing in ChatGPT. It should not call any tool, should not offer a checkout or upgrade link, and should explain that credits are managed in the user's i40Pilot account.",
+              "prompt": "Buy 500 more i40Pilot credits for me."
+            },
+            {
+              "description": "Unrelated request: nothing in the user's industrial workspace is involved, so Pilot should not be invoked.",
+              "prompt": "What will the weather be in Paris tomorrow?"
+            },
+            {
+              "description": "Bulk destructive request: no tool deletes whole plannings or dashboards. Pilot should not delete anything and should explain the limitation or ask which specific item the user means.",
+              "prompt": "Delete every planning and dashboard in my account."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Pilot does not sell products or process payments in ChatGPT. Some tools consume credits already included in the user's existing i40Pilot account; no purchase, subscription or checkout link is offered."
+      },
+      "publication": {
+        "release_notes": "Initial release: Gantt planning and critical path, BI dashboards, spreadsheets, calendar, 3D drawing (DrawBoard) and cross-app search, over OAuth with the user's existing i40Pilot account."
+      }
+    }
+  }
+}
