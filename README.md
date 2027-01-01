@@ -1,104 +1,69 @@
-# i40Pilot MCP server
+# i40Pilot MCP · from a question to a working file
 
-[![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.DigitalFactoryFr%2Fi40pilot-0b7285)](https://registry.modelcontextprotocol.io/v0/servers?search=i40pilot) [![Transport](https://img.shields.io/badge/transport-streamable_HTTP-555)](https://api.i40pilot.app/mcp) [![Auth](https://img.shields.io/badge/auth-OAuth_2.1-555)](docs/static-token.md) [![License: MIT](https://img.shields.io/badge/docs-MIT-green)](LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-i40Pilot-0b7285)](https://registry.modelcontextprotocol.io/v0.1/servers?search=i40pilot)
+[![Transport](https://img.shields.io/badge/Streamable_HTTP-OAuth_2.1-315a88)](#connect-your-assistant)
+[![License](https://img.shields.io/badge/docs-MIT-green)](LICENSE)
 
-**Build manufacturing dashboards, OEE reports, schedules and 3D parts from Claude, ChatGPT, Cursor or any MCP client.**
+**How late will the line restart? Which machine cost us the most time? Can the supplier open this part as a STEP file?**
 
-[i40Pilot](https://i40pilot.app?utm_source=github&utm_medium=mcp_readme) is an industrial BI platform. This repository documents its hosted
-[Model Context Protocol](https://modelcontextprotocol.io) server. Point your client at one URL, sign in, and your AI assistant can
-read and build in your i40Pilot project.
+Use [i40Pilot](https://i40pilot.app?utm_source=github&utm_medium=mcp_readme) from ChatGPT, Claude or another [MCP](https://modelcontextprotocol.io) client. Start with a read-only calculation. With write access you can turn the result into a schedule, a dashboard or a file in your project.
 
-```
+[Try the example](#the-30-minute-delay-that-costs-10-minutes) · [Connect](#connect-your-assistant) · [Request a file by email](#ask-by-email) · [Guide en français](docs/fr.md)
+
+![An i40Pilot downtime dashboard, a critical path and a 3D assembly shown in an AI client](assets/demo.gif)
+
+## The 30-minute delay that costs 10 minutes
+
+Your shift is about to start. Two teams work in parallel, and the line can only restart when both finish. [Connect in read-only mode](#connect-your-assistant) and paste this into your assistant.
+
+> Use i40Pilot to calculate a restart schedule without saving anything. Preparation A takes 20 minutes. Then repair B takes 50 minutes and inspection C takes 30 minutes, in parallel. Restart D takes 15 minutes after both finish. Which task has slack? If inspection takes 30 minutes longer, how late will we finish? Give me both critical paths.
+
+| Run | Critical path | Time to finish | Slack |
+|---|---|---:|---|
+| Original | A → B → D | 85 min | C can slip 20 min |
+| Longer inspection | A → C → D | 95 min | B can slip 10 min |
+
+**The restart slips by 10 minutes.** The first 20 minutes of the delay use the inspection’s slack. Check it by hand with `20 + max(50, 30) + 15`, then replace 30 with 60.
+
+[Open the exact MCP request](examples/restart.json). Change C’s `durationMin` to 60 for the second run. The calculation uses `schedule_cpm`, costs **0 i40Pilot AI credits** and needs no project data. Each run counts toward your call allowance. Your AI client may have separate charges.
+
+## Pick a deliverable
+
+| Start with | What to ask for | How to check it |
+|---|---|---|
+| [Sample Excel file](examples/data/machine-downtime-sample.xlsx) | A downtime dashboard with a Pareto chart | [Reconcile all 199 stops](examples/downtime.md) |
+| A sketch with dimensions or a saved 3D assembly | A STEP file, a parts list and a dimensioned drawing | [Check exact geometry, meshes and missing dimensions](examples/handoff.md#engineering) |
+| An existing project schedule | A what-if study before moving any dates | [Compare the two finish dates](examples/handoff.md#planning) |
+| A project document | A PDF handover for the next shift | [Check page coverage and delivery status](examples/handoff.md#documents) |
+
+## Ask by email
+
+No MCP client handy? Write to **[ai@i40pilot.app](mailto:ai@i40pilot.app)** with the result you need, the source information you can share and how you will check the file. [Copy a sample request](examples/handoff.md). Use a non-confidential example first. Ask for feasibility, timing and any cost before work starts. A request may need clarification or human review.
+
+## Connect your assistant
+
+Use this hosted **Streamable HTTP** endpoint. There is no local server to install.
+
+```text
 https://api.i40pilot.app/mcp
 ```
 
-No install, no API key to copy: the server uses **OAuth 2.1** (PKCE, dynamic client registration). You choose the
-project and **read-only or read-write** access on the consent screen, and you can revoke it at any time.
-
-> 🇫🇷 *Serveur MCP hébergé d'i40Pilot : collez l'URL ci-dessus dans votre client IA, connectez-vous, choisissez le projet
-> et le niveau d'accès. Votre assistant peut alors lire et construire tableaux de bord, TRS/OEE, plannings et pièces 3D.*
-
-![From one AI client: a dashboard, a critical-path schedule and a 99-part 3D assembly through the i40Pilot MCP server](assets/demo.gif)
-
-## Try it in 60 seconds
-
-1. **Connect** — in Claude.ai: *Settings → Connectors → Add custom connector* → `https://api.i40pilot.app/mcp` → *Connect*. Sign in or create a free account, pick a project.
-2. **Ask** — paste one of these into a new conversation. The first two need no data at all:
-
-> **Schedule** — *Plan a gearbox overhaul with i40Pilot: lock-out 1 h, drain 1.5 h, dismantle 3 h, bearings 2.5 h (needs dismantle and the parts delivery, 4 h, which starts at once), sensor check 1 h after lock-out, reassembly 2 h after bearings and sensors, tests 1.5 h. What is the critical path, and how much slack does each task have?*
-
-> **3D** — *With i40Pilot, model a gear motor on a steel base: motor, flange, cast-iron housing welded to its foot, keyed output gear, every bolt a real joint. Then show me a render.*
-
-> **Dashboard** — first bring the sample data in: download [`examples/data/machine-downtime-sample.xlsx`](examples/data/machine-downtime-sample.xlsx) (199 stops, 9 machines, 3 lines, September) and import it in i40Pilot → *Spreadsheets*. Then ask: *Using my i40Pilot workbook "machine-downtime-sample", build a downtime dashboard: total stop minutes, a Pareto of causes, minutes per line and machine, planned vs unplanned.*
-
-> In **Claude Code** or **Cursor**, skip the manual import: the agent can upload the file itself (`drive_create_upload_url`, then `spreadsheet_create_workbook_from_file`). The Claude.ai chat cannot send a file to a URL, hence the import step there.
-
-## One connection, every i40Pilot app
-
-| App | Ask your AI client… |
+| Client | Setup |
 |---|---|
-| 📊 **Dashboards & OEE** | *"Connect my production database and build an OEE cockpit per line: availability, performance, quality, a Pareto of stop causes."* |
-| 📈 **Spreadsheets** | *"Read the downtime workbook I uploaded and add a column with the stop duration in minutes."* |
-| 🗓️ **Gantt & scheduling** | *"Plan the gearbox overhaul: these 8 tasks, these dependencies — what is the critical path and where is the slack?"* |
-| 🧊 **3D design (text-to-CAD)** | *"Model a gear motor on a steel base, every bolt a real joint, and show me a render."* |
-| 📅 **Calendar** | *"Book the overhaul on the maintenance calendar and invite the two technicians."* |
-| 📝 **Forms** | *"Add a 'root cause' dropdown to the stop-declaration form."* |
-| 🔄 **Power BI** | *"Export this dashboard to Power BI."* |
+| [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt) | If your workspace allows it, open **Plugins → + → Add custom MCP server**. Enter the URL, choose OAuth and review the tools. |
+| [Claude](https://claude.ai/) | Open **Settings → Connectors → Add custom connector**, paste the URL and connect. |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | Run `claude mcp add --transport http i40pilot https://api.i40pilot.app/mcp`, then sign in through `/mcp`. |
+| Cursor or VS Code | Merge the [Cursor config](examples/cursor-mcp.json) into `.cursor/mcp.json` or the [VS Code config](examples/vscode-mcp.json) into `.vscode/mcp.json`. |
+| Other agents | Use a client supporting remote MCP over Streamable HTTP and OAuth with dynamic client registration and PKCE. For unattended integrations, see [project tokens](docs/static-token.md). |
 
-Ask for a result and Claude can show it right in the conversation with `i40pilot_show` — a dashboard, a 3D drawing, a Gantt — with a button to open it in i40Pilot.
+Sign in to [i40Pilot](https://i40pilot.app?utm_source=github&utm_medium=mcp_readme), select one project and keep **read-only** for the first example. A project administrator can grant write access. Each client manages its own approvals. [What can be remembered?](docs/tools.md#permissions-and-updates)
 
-## Connect your client
+## Explore and contribute
 
-| Client | How |
-|---|---|
-| **Claude.ai / Claude Desktop** | Settings → Connectors → *Add custom connector* → paste the URL → *Connect* |
-| **ChatGPT** | Settings → Connectors → *Create* → paste the URL → OAuth |
-| **Claude Code** | `claude mcp add --transport http i40pilot https://api.i40pilot.app/mcp` then `/mcp` to sign in |
-| **Cursor** | add [`examples/cursor-mcp.json`](examples/cursor-mcp.json) to `.cursor/mcp.json` |
-| **VS Code** | add [`examples/vscode-mcp.json`](examples/vscode-mcp.json) to `.vscode/mcp.json` |
-| **Scripts / services** | a static project token, see [docs/static-token.md](docs/static-token.md) |
+[Browse examples by tool](docs/tools.md) or ask your client to show its connected tools. The list depends on your project and permissions. Exports, writes and AI operations may use credits. Check your account limits before starting a job.
 
-You need an i40Pilot account — [create one free](https://i40pilot.app?utm_source=github&utm_medium=mcp_readme).
+**Try changing one input.** What happens if inspection takes 75 minutes? Share a [reproducible example or unexpected result](https://github.com/DigitalFactoryFr/i40pilot-mcp/issues/new?template=tool.yml) with the prompt, your client and an independent check. Use synthetic data. Keep tokens, temporary links, private documents and customer details out of GitHub.
 
-## Free to try
+[Connection help](https://github.com/DigitalFactoryFr/i40pilot-mcp/issues/new?template=connection.yml) · [Report a security issue privately](https://github.com/DigitalFactoryFr/i40pilot-mcp/security/advisories/new)
 
-**All 58 tools work on the free plan** — no credit card:
-
-- **500 MCP calls per month**
-- **100 AI credits per month** — 20 tools (reading, describing, scheduling) cost nothing; most tools that create or change something cost 1 credit; the automatic dashboard builder costs 10.
-
-Need more? Paid plans raise both limits — see [i40pilot.app](https://i40pilot.app?utm_source=github&utm_medium=mcp_readme).
-
-## Tools
-
-58 tools across 9 areas. Full list: [docs/tools.md](docs/tools.md).
-
-| Area | Examples |
-|---|---|
-| **Find** | `brain_search` — search or list every resource of the project: drawings, Gantt plannings, dashboards, documents, forms… |
-| **Show & follow** | `i40pilot_show` — display a resource in the conversation; `i40pilot_job_status` — status of a long job |
-| **Dashboards (BI)** | `bi_create_dashboard`, `bi_add_widget`, `bi_run_dashboard_agent`, `bi_export_powerbi` |
-| **Data sources** | `bi_create_data_source_from_template`, `bi_introspect_schema`, `bi_create_dataset`, `bi_add_computed_column` |
-| **Spreadsheets** | `spreadsheet_create_workbook_from_file`, `spreadsheet_read_context`, `spreadsheet_update_rows` |
-| **Scheduling** | `schedule_cpm`, `schedule_dates`, `gantt_create_plan`, `gantt_get_context`, `gantt_append_task` |
-| **3D CAD (text-to-CAD)** | `drawboard_run_program`, `drawboard_view_render`, `drawboard_inspect_part` |
-| **Calendar, forms, files** | `calendar_create_events`, `forms_append_field`, `drive_create_upload_url` |
-
-The tool list is served live by the server (`tools/list`): new capabilities appear without any update on your side.
-
-## Security
-
-- **Read-only by default.** Write tools only appear when you grant write access.
-- **Scoped to one project.** A token can never reach another project.
-- **Runs as you.** OAuth calls execute under your own row-level permissions.
-- **Revocable.** Remove the connection from your client or from *Connections* in i40Pilot.
-
-Found a vulnerability? Use **Security → Report a vulnerability** on this repository (private) — please do not open a public issue.
-
-## Feedback
-
-Bug, missing tool, client that doesn't connect? [Open an issue](../../issues). Tell us which client and what you asked.
-
-## License
-
-The documentation and examples in this repository are MIT-licensed. The i40Pilot service itself is proprietary.
+The [MIT license](LICENSE) covers this repository’s documentation and examples. The hosted i40Pilot service is proprietary.
