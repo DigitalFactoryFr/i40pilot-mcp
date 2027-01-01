@@ -1,7 +1,15 @@
-name: Missing tool or wrong result
-description: Something you asked could not be done, or the result was wrong
+name: Share a reproducible example or report a tool issue
+description: Show a useful industrial workflow, an unexpected answer or a missing capability
 labels: [tools]
 body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Use synthetic data. Remove names, IDs, tokens, signed URLs and confidential files.
+  - type: input
+    id: client
+    attributes:
+      label: Client and access mode
+      placeholder: e.g. ChatGPT, OAuth, read-only
   - type: textarea
     id: ask
     attributes:
@@ -12,8 +20,9 @@ body:
     id: got
     attributes:
       label: What happened
-      description: Tool names called, the answer, a screenshot.
+      description: Include the tool names and the result, with private details removed.
   - type: textarea
     id: want
     attributes:
-      label: What you expected
+      label: How can someone check the result?
+      description: Give an expected value, a manual calculation, or the effect of changing one input.

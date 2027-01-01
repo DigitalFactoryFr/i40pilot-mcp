@@ -1,0 +1,22 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "schedule_cpm",
+    "arguments": {
+      "tasks": [
+        { "id": "A", "durationMin": 20 },
+        { "id": "B", "durationMin": 50 },
+        { "id": "C", "durationMin": 30 },
+        { "id": "D", "durationMin": 15 }
+      ],
+      "dependencies": [
+        { "predecessor_id": "A", "successor_id": "B", "type": "FS" },
+        { "predecessor_id": "A", "successor_id": "C", "type": "FS" },
+        { "predecessor_id": "B", "successor_id": "D", "type": "FS" },
+        { "predecessor_id": "C", "successor_id": "D", "type": "FS" }
+      ]
+    }
+  }
+}

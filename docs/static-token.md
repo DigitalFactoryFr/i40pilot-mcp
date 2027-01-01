@@ -1,17 +1,17 @@
-# Static project token
+# Project tokens for unattended clients
 
-For a script, a CI job or a service integration where nobody can sign in interactively.
+For interactive use, [connect with OAuth](../README.md#connect-your-assistant). A static bearer token identifies a project and can expose a different tool list. It does not carry a person’s OAuth grant.
 
-1. In i40Pilot, open your project → **Connections** → **MCP tokens**.
-2. Create a token. Choose read-only or read-write, and optionally restrict domains or tools.
-3. Send it as a bearer header:
+1. As a project administrator, open **Connections → MCP tokens**. Create a separate token for the integration, give it a recognisable name and set an expiry. The panel creates read-only tokens by default.
+2. Copy the token once into your secret manager. Inject it as `I40PILOT_MCP_TOKEN` in the process environment. Never put it in a repository, prompt, screenshot or issue.
+3. For a discovery check, run the following in a private shell. Avoid verbose HTTP logging.
 
 ```bash
-curl -s https://api.i40pilot.app/mcp \
-  -H "Authorization: Bearer $I40PILOT_MCP_TOKEN" \
+curl --silent --show-error --fail-with-body https://api.i40pilot.app/mcp \
+  -H "Authorization: Bearer ${I40PILOT_MCP_TOKEN:?Set the project token first}" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+  -H "Accept: application/json, text/event-stream" \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-A static token identifies the **project**, not a person. Prefer OAuth whenever a human is in the loop.
-Tokens are stored hashed: copy it when it is shown, it cannot be displayed again.
+Use a standard MCP client for normal operation. Check that the tool you need appears in the response. A missing write tool is expected on a read-only token. Revoke the integration’s token when it is no longer needed or if it is exposed.
