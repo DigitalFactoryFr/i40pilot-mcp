@@ -1,0 +1,21 @@
+{
+  "name": "i40pilot-mcp-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "pr:merge": "node scripts/merge.mjs",
+    "check:guards": "node packages/checks/guide.mjs",
+    "typecheck": "tsc --noEmit --checkJs --allowJs --module nodenext --target es2022 scripts/*.mjs packages/checks/*.mjs",
+    "test": "node --test packages/checks/*.test.mjs",
+    "unplug": "node packages/checks/unplug.mjs",
+    "gate": "node scripts/gate.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "marked": "16.4.2",
+    "typescript": "5.9.3"
+  }
+}
